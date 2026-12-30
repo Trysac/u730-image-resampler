@@ -1,28 +1,16 @@
-# Security notes
+# Security
 
-## Threat model
+**Defended:** The library may receive image sizes, strides and pixels from untrusted callers. Before it reads a pixel it checks that:
 
-`image-resampler` is a pure library without I/O. The main risks are:
+- the width, height and target size are not zero, and there are 1 to 4 channels;
+- the source, the result and the image between the two passes have at most `max_pixels` pixels, with checked multiplications that cannot overflow;
+- the stride holds a whole row, is a multiple of the pixel type's alignment, and the last row is addressable;
+- the data pointer is not null.
 
-- **Supply chain**: a compromised dependency, vcpkg port or CI action. Mitigation: standard
-  library only, every vcpkg port pinned by `vcpkg.json`'s `builtin-baseline` and each direct
-  dependency by an exact override, OSV advisories over the upstream release of every installed
-  port and OSV-Scanner over the repository in the gates, Dependabot weekly updates, actions
-  pinned by commit SHA, minimal workflow permissions.
-- **Leaked secrets**: tokens committed by mistake. Mitigation: `gitleaks` runs in the local gates
-  and in CI; `.env` files are git-ignored.
-- **Memory and injection bugs**: buffer overflows, format strings, command injection.
-  Mitigation: clang-tidy (bugprone, cert, clang-analyzer and cppcoreguidelines checks) and the
-  compiler with warnings as errors, and the factory's Semgrep rules
-  (`.semgrep/factory-rules.yml`, `nosemgrep` ignored): no `system`/`popen`, no unbounded
-  `strcpy`/`sprintf`, no non-literal format strings; fix the code instead of silencing it.
-- **Untrusted input**: callers may pass hostile strings. Mitigation: validate input and throw
-  explicit, documented exceptions; use `std::string`, `std::string_view` and bounds-checked
-  access instead of raw buffers.
+Each failure throws `ResizeError` with a code from `ResizeError::Code`. Error messages do not contain pixel data, and the library writes no logs. Pixel access through `at` and `set` outside the image throws `std::out_of_range`.
 
-## Publishing
+**Not defended:** An `ImageView` cannot know how long the caller's buffer is. The caller must ensure that it holds `height` rows of `stride_bytes`, and that the data pointer remains valid for the call. The library does no file I/O and uses no network. It does not validate pixel values: `float` pixels are not clamped and may be any value.
 
-Releases are git tags; publishing to a vcpkg registry or ConanCenter needs a maintainer account
-and a reviewed port, which are never stored in the repository.
+## Limits
 
-To report a vulnerability, see [SECURITY.md](../SECURITY.md).
+`max_pixels` is 268435456. It bounds the number of pixels in the source, the result and the intermediate image, not time: an image near the limit with four channels needs several gigabytes. Callers that accept images from others should set a lower limit of their own.

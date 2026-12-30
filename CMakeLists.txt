@@ -27,7 +27,8 @@ target_compile_features(image_resampler PUBLIC cxx_std_20)
 target_compile_options(image_resampler PRIVATE ${FABRICA_WARNINGS})
 target_link_libraries(image_resampler PUBLIC ${FABRICA_LIBRARY_TARGETS})
 if(FABRICA_COVERAGE)
-  target_compile_options(image_resampler PRIVATE -fprofile-instr-generate -fcoverage-mapping)
+  # PUBLIC, because the library is made of templates: their code is generated in the tests that use them.
+  target_compile_options(image_resampler PUBLIC -fprofile-instr-generate -fcoverage-mapping)
 endif()
 
 # Tests: every tests/**/*.cpp except fixtures, in one Catch2 executable. FABRICA_CI=1 at configure time also runs the

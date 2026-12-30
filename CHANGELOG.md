@@ -9,4 +9,6 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Added image resampling library with box, bilinear, bicubic and Lanczos filters, linear-light processing, correct alpha handling and edge modes.
+- Added a bound on the intermediate image, stride alignment checks and a usage example that the tests run.
 - Initial project structure from the factory utility template.
